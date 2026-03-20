@@ -1,25 +1,27 @@
 ---
 name: codex-hooks
-description: 当用户要求“使用 Codex 完成任务”、“让 Codex 在后台执行”、“把编码/修复/分析任务交给 Codex 跑”时使用。使用本机的 codex_hooks 项目，把 Codex 作为异步编码执行器来派发、跟踪 TODO 进度并回收结果。也适用于查看任务状态、progress.json/progress.md、output.txt、result.json、pending-wake.json，以及配置或排查 /Users/joe/code/codex_hooks 下的 dispatch-codex.sh、codex_run.py、notify-agi.sh、config.env。不要用于简单的一次性 shell 命令或纯阅读任务。
+description: 当用户要求“使用 Codex 完成任务”、“让 Codex 在后台执行”、“把编码/修复/分析任务交给 Codex 跑”时使用。使用当前环境中的 codex_hooks 项目，把 Codex 作为异步编码执行器来派发、跟踪 TODO 进度并回收结果。也适用于查看任务状态、progress.json/progress.md、output.txt、result.json、pending-wake.json，以及配置或排查仓库中的 dispatch-codex.sh、codex_run.py、notify-agi.sh、config.env。不要用于简单的一次性 shell 命令或纯阅读任务。
 ---
 
 # Codex Hooks 技能
 
-这个技能用于指导 OpenClaw 或其他代理正确使用本机已经部署好的 `codex_hooks` 项目，把 Codex 当成一个异步 worker 来执行任务。
+这个技能用于指导 OpenClaw 或其他代理正确使用当前环境中已经部署好的 `codex_hooks` 项目，把 Codex 当成一个异步 worker 来执行任务。
 
-## 固定位置
+## 路径约定
 
-使用这个技能时，默认操作的项目和部署位置如下：
+使用这个技能时，不要假设仓库一定部署在某台机器的固定绝对路径下。优先使用以下约定：
 
-- 仓库：`/Users/joe/code/codex_hooks`
-- 派发脚本：`/Users/joe/code/codex_hooks/scripts/dispatch-codex.sh`
-- 运行器：`/Users/joe/code/codex_hooks/scripts/codex_run.py`
-- Hook 脚本：`/Users/joe/code/codex_hooks/hooks/notify-agi.sh`
-- 本机配置：`~/.config/codex-hooks/config.env`
-- 状态目录：`/Users/joe/.local/state/codex-hooks`
+- 仓库根目录：`<repo_root>`
+- 派发脚本：`<repo_root>/scripts/dispatch-codex.sh`
+- 运行器：`<repo_root>/scripts/codex_run.py`
+- Hook 脚本：`<repo_root>/hooks/notify-agi.sh`
+- 本机配置：`${XDG_CONFIG_HOME:-$HOME/.config}/codex-hooks/config.env`
+- 状态目录：`${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks`
 - 最近任务进度：
-  - `/Users/joe/.local/state/codex-hooks/latest-progress.json`
-  - `/Users/joe/.local/state/codex-hooks/latest-progress.md`
+  - `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest-progress.json`
+  - `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest-progress.md`
+
+如果调用方已经知道仓库位置，应先把 `<repo_root>` 替换为实际仓库绝对路径；如果不知道，应先定位仓库，再调用脚本。
 
 ## 默认语言
 
@@ -71,7 +73,7 @@ description: 当用户要求“使用 Codex 完成任务”、“让 Codex 在�
 基础任务：
 
 ```bash
-/Users/joe/code/codex_hooks/scripts/dispatch-codex.sh \
+<repo_root>/scripts/dispatch-codex.sh \
   -p "修复这个项目里的测试失败，优先直接修改代码并运行必要验证；默认用中文输出进度和结论。" \
   -n "fix-tests" \
   --sandbox workspace-write \
@@ -82,7 +84,7 @@ description: 当用户要求“使用 Codex 完成任务”、“让 Codex 在�
 如果需要网页搜索能力：
 
 ```bash
-/Users/joe/code/codex_hooks/scripts/dispatch-codex.sh \
+<repo_root>/scripts/dispatch-codex.sh \
   -p "分析这个仓库里的线上报错原因，必要时使用搜索查官方文档；默认用中文输出进度和结论。" \
   -n "repo-analysis" \
   --sandbox workspace-write \
@@ -94,7 +96,7 @@ description: 当用户要求“使用 Codex 完成任务”、“让 Codex 在�
 如果需要把完成消息发回指定渠道或原会话，使用：
 
 ```bash
-/Users/joe/code/codex_hooks/scripts/dispatch-codex.sh \
+<repo_root>/scripts/dispatch-codex.sh \
   -p "修复这个项目里的测试失败，优先直接修改代码并运行必要验证；默认用中文输出进度和结论。" \
   -n "fix-tests" \
   --sandbox workspace-write \
@@ -109,7 +111,7 @@ description: 当用户要求“使用 Codex 完成任务”、“让 Codex 在�
 如果需要给 `codex exec` 透传额外参数，把参数放在 `--` 之后：
 
 ```bash
-/Users/joe/code/codex_hooks/scripts/dispatch-codex.sh \
+<repo_root>/scripts/dispatch-codex.sh \
   -p "Analyze this repo and summarize the findings in Chinese." \
   -n "repo-analysis" \
   --sandbox workspace-write \
@@ -131,7 +133,7 @@ description: 当用户要求“使用 Codex 完成任务”、“让 Codex 在�
 OpenClaw 默认应执行的命令模式：
 
 ```bash
-/Users/joe/code/codex_hooks/scripts/dispatch-codex.sh \
+<repo_root>/scripts/dispatch-codex.sh \
   -p "<给 Codex 的任务说明>" \
   -n "<简短任务名>" \
   --sandbox workspace-write \
@@ -180,7 +182,7 @@ OpenClaw 默认应执行的命令模式：
 每个任务目录位于：
 
 ```text
-/Users/joe/.local/state/codex-hooks/tasks/<task-id>/
+${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/tasks/<task-id>/
 ```
 
 关键文件说明：
@@ -196,28 +198,28 @@ OpenClaw 默认应执行的命令模式：
 
 最近一次任务的快捷入口：
 
-- `/Users/joe/.local/state/codex-hooks/latest.json`
-- `/Users/joe/.local/state/codex-hooks/pending-wake.json`
-- `/Users/joe/.local/state/codex-hooks/latest-progress.json`
-- `/Users/joe/.local/state/codex-hooks/latest-progress.md`
+- `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest.json`
+- `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/pending-wake.json`
+- `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest-progress.json`
+- `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest-progress.md`
 
 查看任务中途进展时，优先使用：
 
 ```bash
-sed -n '1,220p' /Users/joe/.local/state/codex-hooks/latest-progress.md
+sed -n '1,220p' "${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest-progress.md"
 ```
 
 如果需要结构化读取：
 
 ```bash
-cat /Users/joe/.local/state/codex-hooks/latest-progress.json
+cat "${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest-progress.json"
 ```
 
 只有在需要深挖运行细节时，才查看：
 
 ```bash
-tail -n 80 /Users/joe/.local/state/codex-hooks/tasks/<task-id>/output.txt
-tail -n 80 /Users/joe/.local/state/codex-hooks/tasks/<task-id>/events.jsonl
+tail -n 80 "${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/tasks/<task-id>/output.txt"
+tail -n 80 "${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/tasks/<task-id>/events.jsonl"
 ```
 
 ## 与 OpenClaw 的通信方式
@@ -235,8 +237,8 @@ tail -n 80 /Users/joe/.local/state/codex-hooks/tasks/<task-id>/events.jsonl
 
 - OpenClaw 不要同步等待 Codex
 - OpenClaw 负责调用 `dispatch-codex.sh`
-- 中途查看进度时，优先读取 `/Users/joe/.local/state/codex-hooks/latest-progress.json`
-- 任务完成后读取 `/Users/joe/.local/state/codex-hooks/pending-wake.json` 和对应 `result.json`
+- 中途查看进度时，优先读取 `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/latest-progress.json`
+- 任务完成后读取 `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/pending-wake.json` 和对应 `result.json`
 - 如果希望回到原会话，OpenClaw 在派发任务时必须把当前会话的 `channel`、`target`，以及可用时的 `reply-to`、`thread-id` 一并传给脚本
 - 如果通知参数已经传入且回调链路正常，OpenClaw 在派发后就不应持续轮询 Codex 进程
 
@@ -269,12 +271,12 @@ todo:
 
 ## 配置与排查
 
-当前机器上的关键位置已经固定：
+优先按下面的通用位置约定排查：
 
-- `/Users/joe/code/codex_hooks/hooks/notify-agi.sh`
-- `~/.config/codex-hooks/config.env`
-- `/Users/joe/.local/state/codex-hooks/tasks/<task-id>/output.txt`
-- `/Users/joe/.local/state/codex-hooks/hook.log`
+- `<repo_root>/hooks/notify-agi.sh`
+- `${XDG_CONFIG_HOME:-$HOME/.config}/codex-hooks/config.env`
+- `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/tasks/<task-id>/output.txt`
+- `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/hook.log`
 
 常见排查顺序：
 
@@ -282,7 +284,7 @@ todo:
 2. 检查 `tasks/<task-id>/progress.json` 是否开始刷新
 3. 查看 `tasks/<task-id>/output.txt`
 4. 查看 `tasks/<task-id>/events.jsonl`
-5. 查看 `/Users/joe/.local/state/codex-hooks/hook.log`
+5. 查看 `${XDG_STATE_HOME:-$HOME/.local/state}/codex-hooks/hook.log`
 6. 必要时手动验证 `result.json` 和 `pending-wake.json` 是否写出
 
 ## 回答要求
